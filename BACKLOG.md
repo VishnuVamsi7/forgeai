@@ -26,6 +26,21 @@ Phases 2–4. Revisit them once the full factory (PM → Figma → FE/BE → QA/
 - Old versions stay viewable — never overwrite v1 silently.
 - After refining, the updated PRD is what flows to Phase 2 (Figma), not the draft.
 
+### 4. Flexible add / remove features & user stories
+- In the PRD's Features and User Stories sections, the user can add or remove
+  items freely — not just accept what the PM Agent generated.
+- Add in plain words: the user just types the feature they want in their own
+  words (e.g. "let users share a workout with a friend"), no form-filling.
+- The PM Agent restructures it into a proper feature: clear title, description,
+  priority (P0/P1/P2), effort (S/M/L), and matching user story/stories with
+  acceptance criteria.
+- Removing a feature also removes (or flags) its linked stories, screens, and
+  sprint items — nothing orphaned silently.
+- Reordering / re-prioritising features updates priorities, sprints, and the
+  screens list that Phase 2 reads, so the change flows downstream.
+- This works together with items 1–3: a user-added feature is just another
+  revision input to "Refine PRD", and it creates a new PRD version with a changelog.
+
 ## How to decide later
 - Build these only after Phases 2–4 are done and the factory runs end-to-end.
 - First question then: does refining happen inside the PM Agent, or does the

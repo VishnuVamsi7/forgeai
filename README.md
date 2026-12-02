@@ -38,7 +38,7 @@ Then Render always-on $7 + $6/mo. Nothing else.
 forgeai/
   phase1/   PM Agent — PRD generator (FastAPI + LangGraph-ready)
   phase2/   UI Designer — Figma screens + live prototypes (FastAPI, two-stage generation)
-  phase3/   FE + BE codegen (planned)
+  phase3/   FE + BE codegen + Team Lead contract check (FastAPI codegen)
   phase4/   QA + Security + Orchestrator loop (planned)
 ```
 

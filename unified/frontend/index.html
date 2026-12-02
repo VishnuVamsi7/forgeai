@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForgeAI — Autonomous Software Factory</title>
+<meta name="description" content="One idea in, a tested application out. PM writes the PRD, the Designer builds the screens, FE and BE Devs write the code, QA and Security run the gate.">
+<style>
+  :root { --bg:#0b0f14; --card:#12181f; --line:#1f2a35; --text:#e8eef4; --muted:#93a3b3;
+    --accent:#ff6a3d; --teal:#2dd4bf; --amber:#f5a623; --green:#34d399; --red:#f87171; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
+  .wrap { max-width:980px; margin:0 auto; padding:0 20px 60px; }
+  header { padding:36px 0 8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  h1 { font-size:34px; letter-spacing:-.02em; } h1 span { color:var(--accent); }
+  .pill { font-size:13px; border:1px solid var(--line); border-radius:999px; padding:6px 12px; color:var(--muted); }
+  .pill.ok { color:var(--teal); border-color:var(--teal); }
+  .pill.bad { color:var(--red); border-color:var(--red); }
+  .sub { color:var(--muted); max-width:640px; margin:4px 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:16px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+  textarea, select, input[type=text] { width:100%; background:#0b0f14; border:1px solid var(--line); color:var(--text);
+    border-radius:10px; padding:12px; font:inherit; }
+  textarea { min-height:84px; resize:vertical; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+  .row > div { flex:1 1 140px; }
+  .btn { display:inline-block; padding:12px 22px; border-radius:10px; font-weight:600; border:0; cursor:pointer;
+    font-size:15px; text-decoration:none; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btnrow { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  /* progress */
+  .progress { display:flex; gap:8px; margin:24px 0 8px; }
+  .pstep { flex:1; text-align:center; padding:10px 4px; border-radius:10px; border:1px solid var(--line);
+    color:var(--muted); font-size:13px; font-weight:600; }
+  .pstep.active { border-color:var(--accent); color:var(--accent); }
+  .pstep.done { border-color:var(--teal); color:var(--teal); }
+  .pstep.failed { border-color:var(--red); color:var(--red); }
+  .status { color:var(--muted); font-size:14px; min-height:22px; }
+  .status.err { color:var(--red); }
+  h2 { font-size:21px; margin-bottom:4px; }
+  h3 { font-size:16px; margin:14px 0 6px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .tag { display:inline-block; font-size:12px; font-weight:700; border-radius:999px; padding:3px 10px; }
+  .tag.p0 { background:var(--accent); color:#fff; } .tag.p1 { background:#26303d; color:var(--teal); }
+  .tag.p2 { background:#26303d; color:var(--muted); }
+  .tag.pass { background:var(--teal); color:#0b0f14; } .tag.fail { background:var(--red); color:#fff; }
+  .tag.warn { background:var(--amber); color:#0b0f14; }
+  .item { border-top:1px solid var(--line); padding:10px 0; }
+  .item:first-of-type { border-top:0; }
+  .swatches { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  .sw { flex:1 1 90px; border-radius:10px; padding:10px; font-size:12px; min-height:56px; }
+  .sw b { display:block; font-size:13px; }
+  .screen { border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:10px; }
+  .screen h4 { font-size:15px; } .screen .route { color:var(--teal); font-size:13px; }
+  .block { background:#0b0f14; border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-top:8px; font-size:14px; }
+  .block b { color:var(--teal); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:700px){ .cols { grid-template-columns:1fr; } }
+  .filelist { list-style:none; max-height:320px; overflow:auto; }
+  .filelist li { padding:8px 10px; border-top:1px solid var(--line); cursor:pointer; font-size:14px; }
+  .filelist li:hover, .filelist li.sel { background:#0b0f14; color:var(--teal); }
+  pre { background:#0b0f14; border:1px solid var(--line); border-radius:10px; padding:14px;
+    overflow:auto; font-size:13px; line-height:1.55; white-space:pre-wrap; word-break:break-word; }
+  .verdict { font-size:26px; font-weight:800; }
+  .verdict.ship { color:var(--green); } .verdict.blocked { color:var(--red); }
+  .kv { display:flex; gap:16px; flex-wrap:wrap; font-size:15px; margin:8px 0; }
+  .kv b { font-size:20px; }
+  .hidden { display:none; }
+  footer { color:var(--muted); font-size:13px; text-align:center; margin-top:32px; }
+  footer a { color:var(--teal); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Forge<span>AI</span></h1>
+    <span class="pill" id="apiPill">API: checking…</span>
+  </header>
+  <p class="sub">One idea in, a tested application out. The PM writes the PRD, the Designer builds the screens, FE and BE Devs write the code in two repos, and QA + Security run the gate until the Orchestrator says ship.</p>
+
+  <div class="card">
+    <label for="idea">Your product idea</label>
+    <textarea id="idea" placeholder="e.g. A habit tracker app that helps people build streaks: log daily habits, see streaks and progress, get reminders, and celebrate milestones."></textarea>
+    <div class="row">
+      <div><label>Platform</label>
+        <select id="platform"><option>Both</option><option>Web</option><option>Mobile</option></select></div>
+      <div><label>Design frame</label>
+        <select id="frame"><option>Mobile</option><option>Web</option></select></div>
+      <div><label>Style</label>
+        <select id="style"><option>Modern</option><option>Playful</option><option>Minimal</option><option>Bold</option></select></div>
+      <div><label>Gate rounds (max)</label>
+        <select id="rounds"><option>3</option><option>1</option><option>2</option><option>5</option></select></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn btn-primary" id="runAll">▶ Run the factory</button>
+      <button class="btn btn-ghost" id="sample">Try StreakU sample</button>
+      <button class="btn btn-ghost" id="reset">Reset</button>
+    </div>
+    <p class="status" id="status"></p>
+  </div>
+
+  <div class="progress" id="progress">
+    <div class="pstep" data-step="1">1 · PRD</div>
+    <div class="pstep" data-step="2">2 · Design</div>
+    <div class="pstep" data-step="3">3 · Code</div>
+    <div class="pstep" data-step="4">4 · Gate</div>
+  </div>
+
+  <div class="card hidden" id="step1"><h2>Step 1 — PRD <span class="muted" id="prdBy"></span></h2><div id="prdOut"></div>
+    <div class="btnrow"><button class="btn btn-ghost" id="dlPrd">Download PRD (.md)</button></div></div>
+
+  <div class="card hidden" id="step2"><h2>Step 2 — Design <span class="muted" id="designBy"></span></h2><div id="designOut"></div></div>
+
+  <div class="card hidden" id="step3"><h2>Step 3 — Code <span id="contractBadge"></span></h2><div id="codeOut"></div>
+    <div class="cols"><div><h3>Frontend repo</h3><ul class="filelist" id="feList"></ul></div>
+    <div><h3>Backend repo</h3><ul class="filelist" id="beList"></ul></div></div>
+    <h3>File viewer</h3><pre id="fileView">Select a file above to view it.</pre></div>
+
+  <div class="card hidden" id="step4"><h2>Step 4 — Gate</h2><div id="gateOut"></div>
+    <div class="btnrow"><button class="btn btn-ghost" id="dlShip">Download ship report (.md)</button></div></div>
+
+  <footer>ForgeAI — Autonomous Software Factory · <a href="https://github.com/VishnuVamsi7/forgeai">github.com/VishnuVamsi7/forgeai</a></footer>
+</div>
+
+<script src="config.js"></script>
+<script>
+const qs = new URLSearchParams(location.search);
+const API = (qs.get("api") || window.FORGEAI_API_BASE || "").replace(/\/$/, "");
+const api = (p) => API + p;
+const $ = (id) => document.getElementById(id);
+const state = { prd: null, design: null, build: null, gate: null };
+const STREAKU = "A habit tracker app that helps people build streaks: log daily habits, see streaks and progress, get reminders, and celebrate milestones.";
+
+function setStatus(msg, err) { const s = $("status"); s.textContent = msg; s.className = "status" + (err ? " err" : ""); }
+function markStep(n, cls) { document.querySelectorAll(".pstep").forEach(el => {
+  if (+el.dataset.step === n) el.className = "pstep " + cls; }); }
+function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+async function call(path, body) {
+  const r = await fetch(api(path), { method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body) });
+  if (!r.ok) { let t = ""; try { t = JSON.stringify(await r.json()); } catch(e) { t = await r.text(); }
+    throw new Error(path + " -> " + r.status + " " + t); }
+  return r.json();
+}
+
+async function checkApi() {
+  try { const r = await fetch(api("/health")); const j = await r.json();
+    $("apiPill").textContent = "API: " + j.status + " · " + (j.model || "template");
+    $("apiPill").className = "pill ok";
+  } catch(e) { $("apiPill").textContent = "API: unreachable — set config.js or ?api=";
+    $("apiPill").className = "pill bad"; }
+}
+
+function renderPrd(prd) {
+  $("prdBy").textContent = "· " + esc(prd.product_name) + " · via " + esc(prd.generated_by || "template");
+  $("prdOut").innerHTML =
+    "<p><b>" + esc(prd.tagline) + "</b></p><p class='muted'>" + esc(prd.overview) + "</p>" +
+    "<h3>Features (" + prd.features.length + ")</h3>" +
+    prd.features.map(f => "<div class='item'><span class='tag " + f.priority.toLowerCase() + "'>" + f.priority +
+      "</span> <b>" + esc(f.title) + "</b> <span class='muted'>· " + esc(f.effort) + " · " + esc(f.description) + "</span></div>").join("") +
+    "<h3>User stories (" + prd.user_stories.length + ")</h3>" +
+    prd.user_stories.map(s => "<div class='item'><b>" + esc(s.id) + " — " + esc(s.title) + "</b><br><span class='muted'>" +
+      esc(s.story) + "</span></div>").join("") +
+    "<h3>Sprints (" + prd.sprints.length + ")</h3>" +
+    prd.sprints.map(s => "<div class='item'><b>Sprint " + s.number + ":</b> " + esc(s.goal) +
+      " <span class='muted'>(" + esc(s.stories.join(", ")) + ")</span></div>").join("");
+}
+
+function renderDesign(d) {
+  $("designBy").textContent = "· " + esc(d.frame) + " · " + esc(d.style) + " · via " + esc(d.generated_by || "template");
+  const p = d.design_system.palette;
+  $("designOut").innerHTML =
+    "<h3>Design system — " + esc(d.design_system.typography.headings) + " / " + esc(d.design_system.typography.body) + "</h3>" +
+    "<div class='swatches'>" + Object.entries(p).map(([k, v]) =>
+      "<div class='sw' style='background:" + esc(v) + ";color:" + (k === "text" || k === "secondary" ? "#fff" : "#1A1A2E") +
+      "'><b>" + esc(k) + "</b>" + esc(v) + "</div>").join("") + "</div>" +
+    "<p class='muted'>Components: " + esc(d.design_system.components.join(" · ")) + "</p>" +
+    "<h3>Screens (" + d.screens.length + ")</h3>" +
+    (d.screen_designs || []).map(s => "<div class='screen'><h4>" + esc(s.name) +
+      " <span class='route'>" + esc(s.route) + "</span></h4>" +
+      s.blocks.map(b => "<div class='block'><b>" + esc(b.kind) + "</b> — " + esc(b.title) +
+        "<br>" + esc(b.content) + "</div>").join("") + "</div>").join("") +
+    "<h3>Designer notes</h3><p class='muted'>" + d.designer_notes.map(esc).join("<br>") + "</p>";
+}
+
+function renderCode(build) {
+  const c = build.check;
+  $("contractBadge").innerHTML = c.passed
+    ? "<span class='tag pass'>CONTRACT ✓ PASSED</span>"
+    : "<span class='tag fail'>CONTRACT ✗ FAILED</span>";
+  $("codeOut").innerHTML =
+    "<p class='muted'>Shared contract: " + build.contract.endpoints.length + " endpoints · " +
+    build.contract.entities.length + " entities (" + esc(build.contract.entities.join(", ")) + ")</p>" +
+    (c.findings.length ? "<h3>Findings</h3>" + c.findings.map(f =>
+      "<div class='item'><span class='tag " + (f.severity === "error" ? "fail" : "warn") + "'>" + f.severity +
+      "</span> " + esc(f.message) + "</div>").join("") : "<p class='muted'>No findings.</p>");
+  const fill = (el, files) => { $(el).innerHTML = files.map((f, i) =>
+    "<li data-repo='" + f.repo + "' data-i='" + i + "'>" + esc(f.path) + "</li>").join("");
+    $(el).querySelectorAll("li").forEach(li => li.onclick = () => {
+      $(el).querySelectorAll("li").forEach(x => x.classList.remove("sel")); li.classList.add("sel");
+      const fs = li.dataset.repo === "frontend" ? build.frontend_files : build.backend_files;
+      $("fileView").textContent = fs[+li.dataset.i].content; }); };
+  fill("feList", build.frontend_files); fill("beList", build.backend_files);
+}
+
+function renderGate(gate) {
+  const last = gate.rounds[gate.rounds.length - 1] || { qa_pass: 0, qa_fail: 0, qa_warn: 0 };
+  $("gateOut").innerHTML =
+    "<div class='verdict " + (gate.verdict === "SHIP" ? "ship" : "blocked") + "'>" +
+    (gate.verdict === "SHIP" ? "✓ SHIP" : "✗ BLOCKED") + "</div>" +
+    "<div class='kv'><span>QA <b>" + last.qa_pass + "</b> pass</span><span><b>" + last.qa_fail +
+    "</b> fail</span><span><b>" + last.qa_warn + "</b> warn</span><span>Findings closed <b>" +
+    gate.findings_closed_total + "</b></span><span>Rounds <b>" + gate.rounds.length + "</b></span></div>" +
+    gate.rounds.map(r => "<div class='item'><b>Round " + r.round + ":</b> QA " + r.qa_pass + " pass / " +
+      r.qa_fail + " fail / " + r.qa_warn + " warn · " + r.findings_closed + " fix actions · patched: " +
+      esc(r.patched_files.join(", ") || "none") + "</div>").join("") +
+    (gate.advisories.length ? "<h3>Advisories (open, not gate-blockers)</h3>" +
+      gate.advisories.map(a => "<div class='item'>" + esc(a) + "</div>").join("") : "") +
+    "<h3>Ship report</h3><pre>" + esc(gate.ship_report) + "</pre>";
+}
+
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+async function runStep1() {
+  const idea = $("idea").value.trim();
+  if (idea.length < 3) throw new Error("Type an idea first (or try the StreakU sample).");
+  markStep(1, "active"); setStatus("PM Agent is writing the PRD…");
+  state.prd = await call("/api/prd", { idea, platform: $("platform").value, depth: "Standard" });
+  renderPrd(state.prd); $("step1").classList.remove("hidden"); markStep(1, "done");
+}
+async function runStep2() {
+  markStep(2, "active"); setStatus("UI Designer is building the design system and screens…");
+  state.design = await call("/api/design", { prd: state.prd, frame: $("frame").value, style: $("style").value });
+  renderDesign(state.design); $("step2").classList.remove("hidden"); markStep(2, "done");
+}
+async function runStep3() {
+  markStep(3, "active"); setStatus("FE + BE Devs are generating the two repos…");
+  state.build = await call("/api/codegen", { prd: state.prd, design: state.design });
+  renderCode(state.build); $("step3").classList.remove("hidden");
+  markStep(3, state.build.check.passed ? "done" : "failed");
+  if (!state.build.check.passed) throw new Error("Contract check failed — see Step 3 findings.");
+}
+async function runStep4() {
+  markStep(4, "active"); setStatus("QA + Security are running the gate…");
+  const files = [...state.build.frontend_files, ...state.build.backend_files];
+  state.gate = await call("/api/gate", { build: { product_name: state.build.product_name, files,
+    endpoints: state.build.contract.endpoints }, max_rounds: +$("rounds").value });
+  renderGate(state.gate); $("step4").classList.remove("hidden");
+  markStep(4, state.gate.verdict === "SHIP" ? "done" : "failed");
+}
+
+$("runAll").onclick = async () => {
+  $("runAll").disabled = true;
+  try {
+    await runStep1(); await runStep2(); await runStep3(); await runStep4();
+    setStatus(state.gate.verdict === "SHIP"
+      ? "Done — SHIP in " + state.gate.rounds.length + " round(s). The factory shipped " + state.build.product_name + "."
+      : "Done — BLOCKED. See Step 4 for what is still failing.");
+  } catch (e) { setStatus("Stopped: " + e.message, true); }
+  $("runAll").disabled = false;
+};
+$("sample").onclick = async () => { $("idea").value = STREAKU; $("runAll").click(); };
+$("reset").onclick = () => { state.prd = state.design = state.build = state.gate = null;
+  ["step1","step2","step3","step4"].forEach(id => $(id).classList.add("hidden"));
+  document.querySelectorAll(".pstep").forEach(el => el.className = "pstep");
+  $("idea").value = ""; setStatus(""); };
+$("dlPrd").onclick = async () => { const r = await call("/api/prd/markdown",
+  { idea: $("idea").value.trim(), platform: $("platform").value, depth: "Standard" });
+  download(state.prd.product_name.replace(/\s+/g, "-") + "-PRD.md", r.markdown); };
+$("dlShip").onclick = () => state.gate && download(state.gate.product_name.replace(/\s+/g, "-") + "-ship-report.md", state.gate.ship_report);
+
+checkApi();
+</script>
+</body>
+</html>

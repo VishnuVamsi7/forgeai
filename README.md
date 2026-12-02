@@ -40,6 +40,7 @@ forgeai/
   phase2/   UI Designer — Figma screens + live prototypes (FastAPI, two-stage generation)
   phase3/   FE + BE codegen + Team Lead contract check (FastAPI codegen)
   phase4/   QA + Security + Orchestrator loop (FastAPI gate: SHIP/BLOCKED)
+  unified/  One live app chaining all 4 phases (static frontend + one FastAPI backend; frontend on Netlify, backend on Render)
 ```
 
 ## Phase 1 — run locally ($0)

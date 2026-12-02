@@ -5,7 +5,7 @@ Gemini Flash free -> template mode (no key, demo still works).
 """
 import json
 
-from .llm import llm_json
+from .llm import llm_json, record_outcome
 from .schemas import Feature, Persona, PRD, PRDRequest, Sprint, UserStory
 
 PM_SYSTEM_PROMPT = """You are the Project Manager agent of ForgeAI, an autonomous
@@ -28,8 +28,11 @@ Be concrete and honest — no invented metrics, no fake integrations.
 """
 
 
-def template_prd(req: PRDRequest) -> PRD:
-    """Deterministic fallback. Used when no LLM key is set or a call fails."""
+def template_prd(req: PRDRequest,
+                 fallback_reason: str = "No LLM key configured — template output, "
+                                        "not AI-generated.") -> PRD:
+    """Deterministic fallback. Used when no LLM key is set or a call fails.
+    The reason is carried on the PRD (Bug 8) — never silent."""
     name = " ".join(w.capitalize() for w in req.idea.split()[:2]) or "New Product"
     return PRD(
         product_name=name,
@@ -84,23 +87,30 @@ def template_prd(req: PRDRequest) -> PRD:
         ],
         generated_by="template",
         model="template",
+        fallback_reason=fallback_reason,
     )
 
 
 async def generate_prd(req: PRDRequest) -> PRD:
-    """Try Groq (120b -> 20b), then Gemini, then template. Never fail the demo."""
+    """Try Groq (120b -> 20b), then Gemini, then template. Never fail the demo.
+    A template result always says WHY it is a template (Bug 8)."""
     user = (f"Idea: {req.idea}\nPlatform: {req.platform}\nDepth: {req.depth}\n"
             f"Target users: {req.target_users or 'not specified'}\n"
             f"Constraints: {req.constraints or 'none'}")
-    data, generated_by, model = await llm_json(PM_SYSTEM_PROMPT, user)
+    data, generated_by, model, reason = await llm_json(PM_SYSTEM_PROMPT, user)
     if data is not None:
         try:
             data["generated_by"] = generated_by
             data["model"] = model
+            data["fallback_reason"] = ""
             return PRD(**data)
         except Exception:
-            pass
-    return template_prd(req)
+            # The model answered but its JSON was not a valid PRD — the
+            # result on screen is a template, so /health must say so too.
+            reason = ("The LLM answered but its JSON was not a valid PRD — "
+                      "template output, not AI-generated.")
+            record_outcome("template", "template", reason)
+    return template_prd(req, fallback_reason=reason)
 
 
 def prd_markdown(prd: PRD) -> str:

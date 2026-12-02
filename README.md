@@ -4,7 +4,7 @@ One idea in, a working product out.
 
 ForgeAI is Vishnu's multi-agent software factory:
 
-- **Orchestrator** — LangGraph state machine, routes work, handles retries, asks for approval at gates
+- **Orchestrator** — deterministic loop today (LangGraph state machine is the planned upgrade), routes work, handles retries, asks for approval at gates
 - **PM Agent (Phase 1 — LIVE)** — idea → full PRD
 - **UI Designer (Phase 2 — LIVE)** — PRD → Figma screens + live prototypes
 - **Frontend Dev (Phase 3)** — Figma → Next.js app, separate repo
@@ -27,7 +27,7 @@ Export as Markdown. No API key needed for the demo.
 - DB: Neon Free Postgres (1 GB, permanent — not Render free, which expires in 30 days)
 - Frontend: Netlify Free / Vercel Hobby
 - Backend: Render Free (sleeps after 15 min idle)
-- Orchestration: LangGraph OSS, GitHub free
+- Orchestration: deterministic loop (LangGraph planned), GitHub free
 
 First paid upgrade only if needed: Figma Pro Dev $12/mo (MCP 20 calls/mo on Starter → 200/day).
 Then Render always-on $7 + $6/mo. Nothing else.
@@ -36,7 +36,7 @@ Then Render always-on $7 + $6/mo. Nothing else.
 
 ```
 forgeai/
-  phase1/   PM Agent — PRD generator (FastAPI + LangGraph-ready)
+  phase1/   PM Agent — PRD generator (FastAPI; LangGraph planned for the orchestrator)
   phase2/   UI Designer — Figma screens + live prototypes (FastAPI, two-stage generation)
   phase3/   FE + BE codegen + Team Lead contract check (FastAPI codegen)
   phase4/   QA + Security + Orchestrator loop (FastAPI gate: SHIP/BLOCKED)

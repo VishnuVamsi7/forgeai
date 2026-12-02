@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ForgeAI — Autonomous Software Factory</title>
-<meta name="description" content="ForgeAI turns an idea into a shipped application: a PM writes the PRD, a designer builds the screens, FE and BE devs write the code in separate repos, QA and Security test it, and an Orchestrator loops until it ships.">
+<meta name="description" content="ForgeAI turns an idea into a shipped application: a PM writes the PRD, a designer builds the screens, FE and BE devs generate the code in separate repos, QA and Security run static checks on it, and an Orchestrator loops until it ships.">
 <style>
   :root { --bg:#0b0f14; --card:#12181f; --line:#1f2a35; --text:#e8eef4; --muted:#93a3b3;
     --accent:#ff6a3d; --teal:#2dd4bf; --amber:#f5a623; }
@@ -56,7 +56,7 @@
   <header>
     <div class="badge">Autonomous Software Factory</div>
     <h1>Forge<span>AI</span></h1>
-    <p class="sub">An idea goes in. A tested, reviewed application comes out. Eight AI agents run the whole software factory — PRD, design, code, QA, security — until the Orchestrator says ship.</p>
+    <p class="sub">An idea goes in. A working application comes out. The PRD and the design are AI-generated; the code is built by deterministic generators from a shared contract; a static-check gate — no code is executed — says SHIP or BLOCKED.</p>
     <div class="cta">
       <a class="btn btn-primary" href="https://github.com/VishnuVamsi7/forgeai">View on GitHub</a>
       <a class="btn btn-ghost" href="#phases">See the 4 phases</a>
@@ -78,13 +78,13 @@
     <h2>The 8 agents</h2>
     <p class="lede">Each agent owns one job — and only that job.</p>
     <div class="grid">
-      <div class="agent"><h3>Orchestrator</h3><div class="role">LangGraph state machine</div><p>Routes work, owns the loop, declares SHIP or BLOCKED.</p></div>
+      <div class="agent"><h3>Orchestrator</h3><div class="role">Deterministic loop (LangGraph planned)</div><p>Routes work, owns the loop, declares SHIP or BLOCKED.</p></div>
       <div class="agent"><h3>PM Agent</h3><div class="role">Project Manager</div><p>Writes the PRD and the sprint plan from a plain idea.</p></div>
       <div class="agent"><h3>UI Designer</h3><div class="role">Design</div><p>Design system, screens, and a frame-for-frame Figma spec.</p></div>
       <div class="agent"><h3>FE Dev</h3><div class="role">Frontend</div><p>Next.js app: typed API client, tokens, one page per screen.</p></div>
       <div class="agent"><h3>BE Dev</h3><div class="role">Backend</div><p>FastAPI service: models, schemas, one router per entity.</p></div>
       <div class="agent"><h3>Team Lead</h3><div class="role">Contract check</div><p>Verifies every FE call matches a BE route before code ships.</p></div>
-      <div class="agent"><h3>QA Dev</h3><div class="role">Testing</div><p>General scenarios per endpoint plus creative ones: chaos input, duplicates, unicode, huge lists.</p></div>
+      <div class="agent"><h3>QA Dev</h3><div class="role">Testing</div><p>Static checks per endpoint plus creative ones: duplicates, unicode, huge lists. No code is executed.</p></div>
       <div class="agent"><h3>Security &amp; Scale</h3><div class="role">Security Officer</div><p>Secrets, CORS, auth, SQL, hashing, rate limits, unbounded queries, unindexed keys.</p></div>
     </div>
   </section>
@@ -103,12 +103,12 @@
     <div class="phase">
       <div class="head"><h3>Phase 3 — FE + BE Devs</h3><span class="live">● LIVE</span></div>
       <p>Two separate repos from one shared API contract — Next.js frontend and FastAPI backend — with a Team Lead contract check on every build.</p>
-      <div class="stat">StreakU: 6 endpoints · 3 entities · 9 FE + 10 BE files · contract passed</div>
+      <div class="stat">StreakU: 3 endpoints · 3 entities · 9 FE + 11 BE files · contract passed</div>
     </div>
     <div class="phase">
       <div class="head"><h3>Phase 4 — QA, Security &amp; Orchestrator</h3><span class="live">● LIVE</span></div>
-      <p>The gate. QA runs general, creative, and chaos scenarios; Security scans the code; the Orchestrator patches blockers and re-checks until SHIP.</p>
-      <div class="stat">StreakU: SHIP in 2 rounds · QA 17 pass / 0 fail / 3 warn · 6 findings closed · 1 advisory open</div>
+      <p>The gate. QA and Security run deterministic static checks on the code — nothing is executed; the Orchestrator patches blockers and re-checks until SHIP.</p>
+      <div class="stat">StreakU: SHIP in 1 round · QA 11 pass / 0 fail / 2 warn · 0 findings to close (auth is built in) · 1 advisory open (no rate limit)</div>
     </div>
   </section>
 
@@ -128,7 +128,7 @@
   <section>
     <h2>Built at $0</h2>
     <p class="lede">Groq free tier + Gemini Flash free + Neon free Postgres + Netlify free. No paid API, no paid seat — the only real bottleneck is Figma's 20 free MCP calls a month.</p>
-    <div class="stack"><span>LangGraph</span><span>FastAPI</span><span>Next.js</span><span>PostgreSQL</span><span>Groq</span><span>Gemini</span><span>Figma MCP</span><span>GitHub</span><span>Netlify</span></div>
+    <div class="stack"><span>FastAPI</span><span>Next.js</span><span>PostgreSQL</span><span>Groq</span><span>Gemini</span><span>Figma MCP</span><span>GitHub</span><span>Netlify</span></div>
   </section>
 
   <footer>

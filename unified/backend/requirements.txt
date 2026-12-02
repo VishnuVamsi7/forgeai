@@ -3,7 +3,7 @@ uvicorn>=0.30
 pydantic>=2.9
 httpx>=0.27
 python-dotenv>=1.0
-# LangGraph is the orchestrator technology; the unified gate loop is a
-# deterministic loop today, the LangGraph state machine plugs in here.
-langgraph>=0.2
-langchain-core>=0.3
+# The Orchestrator is a deterministic loop today; LangGraph is the
+# planned state machine. It is NOT a dependency yet — nothing imports it,
+# so it is not installed. (An earlier version listed langgraph here while
+# the code never imported it.)

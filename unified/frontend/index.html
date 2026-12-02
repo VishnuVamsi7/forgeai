@@ -63,6 +63,8 @@
   .filelist li:hover, .filelist li.sel { background:#0b0f14; color:var(--teal); }
   pre { background:#0b0f14; border:1px solid var(--line); border-radius:10px; padding:14px;
     overflow:auto; font-size:13px; line-height:1.55; white-space:pre-wrap; word-break:break-word; }
+  .banner { background:#2b1d08; border:1px solid var(--amber); color:#fbbf24; border-radius:10px;
+    padding:10px 14px; font-size:14px; margin-bottom:12px; }
   .verdict { font-size:26px; font-weight:800; }
   .verdict.ship { color:var(--green); } .verdict.blocked { color:var(--red); }
   .kv { display:flex; gap:16px; flex-wrap:wrap; font-size:15px; margin:8px 0; }
@@ -136,7 +138,15 @@ const STREAKU = "A habit tracker app that helps people build streaks: log daily 
 function setStatus(msg, err) { const s = $("status"); s.textContent = msg; s.className = "status" + (err ? " err" : ""); }
 function markStep(n, cls) { document.querySelectorAll(".pstep").forEach(el => {
   if (+el.dataset.step === n) el.className = "pstep " + cls; }); }
-function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+  .replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+/* A palette value is only ever used inside style='...' after passing this:
+   anything that is not a plain hex colour becomes a neutral grey. Escaping
+   quotes alone would still allow CSS injection via ';' or 'url('. */
+function safeColor(v) { return /^#[0-9a-fA-F]{3,8}$/.test(String(v ?? "").trim()) ? v.trim() : "#888888"; }
+/* Fallback banner: when a step used the template, say so loudly (Bug 8). */
+function fallbackBanner(reason) { return reason
+  ? "<div class='banner'>⚠ Template mode — " + esc(reason) + " This is not AI-generated output.</div>" : ""; }
 
 async function call(path, body) {
   const r = await fetch(api(path), { method: "POST", headers: {"Content-Type": "application/json"},
@@ -156,7 +166,7 @@ async function checkApi() {
 
 function renderPrd(prd) {
   $("prdBy").textContent = "· " + esc(prd.product_name) + " · via " + esc(prd.generated_by || "template");
-  $("prdOut").innerHTML =
+  $("prdOut").innerHTML = fallbackBanner(prd.fallback_reason) +
     "<p><b>" + esc(prd.tagline) + "</b></p><p class='muted'>" + esc(prd.overview) + "</p>" +
     "<h3>Features (" + prd.features.length + ")</h3>" +
     prd.features.map(f => "<div class='item'><span class='tag " + f.priority.toLowerCase() + "'>" + f.priority +
@@ -172,10 +182,10 @@ function renderPrd(prd) {
 function renderDesign(d) {
   $("designBy").textContent = "· " + esc(d.frame) + " · " + esc(d.style) + " · via " + esc(d.generated_by || "template");
   const p = d.design_system.palette;
-  $("designOut").innerHTML =
+  $("designOut").innerHTML = fallbackBanner(d.fallback_reason) +
     "<h3>Design system — " + esc(d.design_system.typography.headings) + " / " + esc(d.design_system.typography.body) + "</h3>" +
     "<div class='swatches'>" + Object.entries(p).map(([k, v]) =>
-      "<div class='sw' style='background:" + esc(v) + ";color:" + (k === "text" || k === "secondary" ? "#fff" : "#1A1A2E") +
+      "<div class='sw' style='background:" + safeColor(v) + ";color:" + (k === "text" || k === "secondary" ? "#fff" : "#1A1A2E") +
       "'><b>" + esc(k) + "</b>" + esc(v) + "</div>").join("") + "</div>" +
     "<p class='muted'>Components: " + esc(d.design_system.components.join(" · ")) + "</p>" +
     "<h3>Screens (" + d.screens.length + ")</h3>" +
@@ -217,6 +227,8 @@ function renderGate(gate) {
     gate.rounds.map(r => "<div class='item'><b>Round " + r.round + ":</b> QA " + r.qa_pass + " pass / " +
       r.qa_fail + " fail / " + r.qa_warn + " warn · " + r.findings_closed + " fix actions · patched: " +
       esc(r.patched_files.join(", ") || "none") + "</div>").join("") +
+    (gate.blockers && gate.blockers.length ? "<h3>Still blocking</h3>" +
+      gate.blockers.map(b => "<div class='item'>" + esc(b) + "</div>").join("") : "") +
     (gate.advisories.length ? "<h3>Advisories (open, not gate-blockers)</h3>" +
       gate.advisories.map(a => "<div class='item'>" + esc(a) + "</div>").join("") : "") +
     "<h3>Ship report</h3><pre>" + esc(gate.ship_report) + "</pre>";
@@ -271,9 +283,24 @@ $("reset").onclick = () => { state.prd = state.design = state.build = state.gate
   ["step1","step2","step3","step4"].forEach(id => $(id).classList.add("hidden"));
   document.querySelectorAll(".pstep").forEach(el => el.className = "pstep");
   $("idea").value = ""; setStatus(""); };
-$("dlPrd").onclick = async () => { const r = await call("/api/prd/markdown",
-  { idea: $("idea").value.trim(), platform: $("platform").value, depth: "Standard" });
-  download(state.prd.product_name.replace(/\s+/g, "-") + "-PRD.md", r.markdown); };
+/* Download uses the PRD already on screen (Bug 9). Regenerating it from
+   the textbox would download a different PRD — and burn another LLM call. */
+function prdMarkdown(prd) {
+  const lines = ["# " + prd.product_name, "", "*" + prd.tagline + "*", "",
+    "## Problem", prd.problem_statement, "",
+    "## Goals", ...prd.goals.map(g => "- " + g), "",
+    "## Features", ...prd.features.map(f => "- [" + f.priority + "] " + f.title + " — " + f.description), "",
+    "## User Stories"];
+  prd.user_stories.forEach(s => lines.push("### " + s.id + " — " + s.title, s.story,
+    ...s.acceptance_criteria.map(c => "- [ ] " + c), ""));
+  lines.push("## Sprints", ...prd.sprints.map(s => "- Sprint " + s.number + ": " + s.goal +
+    " (" + s.stories.join(", ") + ")"), "",
+    "## Non-goals", ...prd.non_goals.map(x => "- " + x), "",
+    "## Open questions", ...prd.open_questions.map(x => "- " + x), "");
+  return lines.join("\n");
+}
+$("dlPrd").onclick = () => { if (!state.prd) return;
+  download(state.prd.product_name.replace(/\s+/g, "-") + "-PRD.md", prdMarkdown(state.prd)); };
 $("dlShip").onclick = () => state.gate && download(state.gate.product_name.replace(/\s+/g, "-") + "-ship-report.md", state.gate.ship_report);
 
 checkApi();

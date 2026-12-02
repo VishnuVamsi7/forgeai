@@ -9,6 +9,9 @@
 Model routing: Groq gpt-oss-120b -> 20b -> Gemini Flash -> template.
 Keys only via env vars (GROQ_API_KEY, GEMINI_API_KEY). No key in code.
 
+The Orchestrator is a deterministic loop today; LangGraph is the
+planned state machine, not a dependency yet (see requirements.txt).
+
 When the frontend/ directory sits next to backend/, it is served at /
 so the whole app runs from one process locally. On production the
 frontend lives on Netlify and calls this API via config.js / ?api=.
@@ -21,6 +24,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .codegen import run_codegen
+from .llm import LAST_CALL
 from .designer_agent import generate_design, generate_full_design
 from .orchestrator import run_gate
 from .pm_agent import generate_prd, prd_markdown
@@ -41,20 +45,33 @@ from .security_agent import scan_security
 
 load_dotenv()
 
+# CORS is restricted, never "*": the two Netlify frontends plus local dev.
+# Override with ALLOWED_ORIGINS="https://a.example.com,https://b.example.com".
+# (The old allow_origins=["*"] was the exact finding the Security agent
+# flags in generated apps.)
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv(
+    "ALLOWED_ORIGINS",
+    "https://forgeai-run.netlify.app,"
+    "https://forgeai-factory.netlify.app,"
+    "http://localhost:8000,http://localhost:3000").split(",") if o.strip()]
+
 app = FastAPI(title="ForgeAI Unified — Autonomous Software Factory", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS, allow_methods=["*"], allow_headers=["*"],
 )
 
 
 @app.get("/health")
 def health():
-    model = "openai/gpt-oss-120b" if os.getenv("GROQ_API_KEY") else "template"
+    # The model that ACTUALLY answered the last call — "template" until
+    # a model answers, and "template" whenever the last result fell back
+    # (Bug 8). Never claim gpt-oss-120b on the strength of a configured key.
     return {"status": "ok", "phases": [1, 2, 3, 4],
             "agents": ["pm", "designer", "fe", "be", "team-lead",
                        "qa", "security", "orchestrator"],
-            "model": model}
+            "model": LAST_CALL["model"],
+            "generated_by": LAST_CALL["generated_by"]}
 
 
 @app.post("/api/prd", response_model=PRD)

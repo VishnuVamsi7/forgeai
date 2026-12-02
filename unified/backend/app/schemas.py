@@ -4,17 +4,26 @@ Phase 1 PRD -> Phase 2 Design -> Phase 3 Build -> Phase 4 GateRun.
 Field names are unchanged from the phase scaffolds so the agent logic
 below can be reused verbatim.
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # ---------------- Phase 1: PRD ----------------
 
 
 class PRDRequest(BaseModel):
-    idea: str = Field(..., min_length=3, description="2-line product idea")
+    idea: str = Field(..., min_length=3, max_length=2000,
+                      description="2-line product idea")
     platform: str = "Both"  # Web | Mobile | Both
     depth: str = "Standard"  # Quick | Standard | Detailed
     target_users: str | None = None
     constraints: str | None = None
+
+    @field_validator("idea")
+    @classmethod
+    def idea_must_have_content(cls, v: str) -> str:
+        # min_length counts whitespace, so "   " would otherwise pass.
+        if not v.strip() or len(v.strip()) < 3:
+            raise ValueError("idea must contain at least 3 non-whitespace characters")
+        return v
 
 
 class Persona(BaseModel):
@@ -66,6 +75,9 @@ class PRD(BaseModel):
     sprints: list[Sprint] = []
     generated_by: str = "template"  # groq | gemini | template
     model: str = ""
+    # Why the template was used ("" when an LLM answered). Never leave a
+    # template result silent — the UI shows this verbatim (Bug 8).
+    fallback_reason: str = ""
 
 # ---------------- Phase 2: Design ----------------
 
@@ -131,6 +143,7 @@ class Design(BaseModel):
     designer_notes: list[str] = []
     generated_by: str = "template"
     model: str = ""
+    fallback_reason: str = ""  # why the template was used, "" if an LLM answered
 
 
 class DesignFull(Design):
@@ -163,24 +176,41 @@ class APIContract(BaseModel):
     def fn_name(self, ep: "APIEndpoint") -> str:
         """Safe JS/TS function name for an endpoint.
 
-        GET /entries/{id} -> getEntryById, never a name containing
-        '{id}' or other braces. "entries" singularises to "entry" (ies->y).
+        Rules (Claude Bug 4, tests/test_naming_contract.py):
+        - Always a valid identifier: [A-Za-z0-9_], never braces or hyphens.
+        - List routes use the plural: GET /entries -> getEntries,
+          GET /meal-plans -> getMealPlans, GET /stats/weekly -> getStatsWeekly.
+        - Item routes use the singular + ById: GET /entries/{id} ->
+          getEntryById; GET /classes/{classId}/students/{studentId} ->
+          getClassStudentById. Plurals are never mangled: classes stays
+          classes, never "classe".
         """
-        method_map = {"GET": "get", "POST": "create", "PUT": "update", "DELETE": "delete"}
-        parts = [p for p in ep.path.strip("/").split("/") if p and not p.startswith("{")]
-        resource = parts[0] if parts else "item"
-        if resource.endswith("ies") and len(resource) > 3:
-            singular = resource[:-3] + "y"  # entries -> entry
-        elif resource.endswith("s") and len(resource) > 1:
-            singular = resource[:-1]
-        else:
-            singular = resource
-        base = f"{method_map.get(ep.method, 'call')}{singular.capitalize()}"
-        if "{id}" in ep.path or "{Id}" in ep.path.lower():
-            base += "ById"
-        if ep.method == "POST" and len(parts) > 1:
-            base = f"{method_map['POST']}{singular.capitalize()}{parts[1].capitalize()}"
-        return base
+        from .naming import camel, is_non_resource, plural_slug, singular_slug
+        method_map = {"GET": "get", "POST": "create", "PUT": "update",
+                      "PATCH": "update", "DELETE": "delete"}
+        prefix = method_map.get(ep.method.upper(), "call")
+        segments = [p for p in ep.path.strip("/").split("/") if p]
+        resources = [s for s in segments if not s.startswith("{")]
+        has_param = any(s.startswith("{") for s in segments)
+        if not resources:
+            return prefix + "Item"
+
+        def part(seg: str, plural: bool) -> str:
+            if is_non_resource(seg):
+                return camel(seg)
+            slug = seg.replace("-", "_")
+            return camel(plural_slug(slug) if plural else singular_slug(slug))
+
+        if ep.method.upper() == "GET" and not has_param:
+            # List route: plural first resource, rest as-is.
+            name = prefix + part(resources[0], plural=True)
+            name += "".join(part(s, plural=False) for s in resources[1:])
+            return name
+        # Item / mutating route: singular of every resource + ById if params.
+        name = prefix + "".join(part(s, plural=False) for s in resources)
+        if has_param:
+            name += "ById"
+        return name
 
 
 class GeneratedFile(BaseModel):
@@ -206,6 +236,10 @@ class Build(BaseModel):
     backend_files: list[GeneratedFile] = []
     check: ContractCheck
     generated_by: str = "template"
+    # Code generation is deterministic (template) by design — only the PRD
+    # and Design steps call an LLM. Say so; never imply an LLM wrote code.
+    fallback_reason: str = ("Code generation is deterministic by design — "
+                            "only the PRD and Design steps call an LLM.")
 
 # ---------------- Phase 4: Gate ----------------
 
@@ -255,8 +289,10 @@ class GateRun(BaseModel):
     findings_closed_total: int = 0
     advisories: list[str] = []
     ship_report: str = ""
+    # Remaining blockers when the verdict is BLOCKED (empty on SHIP).
+    blockers: list[str] = []
 
 
 class GateRequest(BaseModel):
     build: BuildInput
-    max_rounds: int = 3
+    max_rounds: int = Field(3, ge=1, le=5)

@@ -9,22 +9,39 @@ from .schemas import APIContract, APIEndpoint
 _METHOD_RE = re.compile(r"^(GET|POST|PUT|PATCH|DELETE)\s+(\S+)", re.IGNORECASE)
 
 
+def _clean_entity(raw: str) -> str:
+    """Keep the FULL entity name. "Meal Plan" stays "Meal Plan" (Bug 5) —
+    only the "A / B" alternative form is split ("Activity / Entry" ->
+    "Activity"). Slugification happens in naming.py, never here."""
+    name = raw.split("/")[0].strip()
+    return re.sub(r"\s+", " ", name)
+
+
+def _norm_path(path: str) -> str:
+    return path.strip().rstrip(".,;:").strip()
+
+
 def build_contract(prd: dict) -> APIContract:
     entities = list(prd.get("data_entities") or [])
-    # data_entities may be prose ("User", "Activity / Entry"); normalise to names.
     clean: list[str] = []
     for e in entities:
-        name = e.split("/")[0].strip().split()[0]
+        name = _clean_entity(str(e))
         if name and name not in clean:
             clean.append(name)
     endpoints: list[APIEndpoint] = []
+    seen: set[tuple[str, str]] = set()
     for line in prd.get("api_outline") or []:
         m = _METHOD_RE.match(line.strip())
         if not m:
             continue
-        method, path = m.group(1).upper(), m.group(2)
+        method, path = m.group(1).upper(), _norm_path(m.group(2))
         if method == "PATCH":
             method = "PUT"
+        # PUT + PATCH on the same path is one endpoint (Bug 4: duplicate
+        # exports). De-duplicate identical (method, path) pairs.
+        if (method, path) in seen:
+            continue
+        seen.add((method, path))
         endpoints.append(APIEndpoint(method=method, path=path, summary=line.strip()))
     if not endpoints:
         endpoints = [

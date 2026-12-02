@@ -69,3 +69,17 @@ deterministic template mode (simpler text, same structure).
 4. **Rate limiting is a medium advisory**, not a gate-blocker — a correct
    limiter depends on the deployment and cannot be verified from code alone.
 5. **"Findings closed" counts blockers patched**, not files touched.
+6. **Only the PM Agent and the UI Designer call an LLM.** FE/BE codegen,
+   Team Lead, QA, Security, and the Orchestrator are deterministic
+   template/regex code. Say "AI-generated" only for the PRD/design;
+   say "deterministic checks" for everything else.
+7. **The gate is static checks only** — no generated code is executed.
+   SHIP means "passed the static checks", not "tested".
+8. **The Orchestrator is a deterministic loop** (LangGraph state machine
+   planned, not a dependency — `langgraph` was removed from
+   requirements.txt after a review found it was only listed, never
+   imported).
+9. **`/health` reports the model that actually answered** the last call
+   (or "template"); `fallback_reason` is surfaced on PRD/design
+   responses whenever the template ran, and the UI shows a "Template
+   mode" banner.

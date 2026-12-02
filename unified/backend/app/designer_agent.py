@@ -7,7 +7,7 @@ all-screens call exceeded the inference time limit):
 """
 import json
 
-from .llm import llm_json
+from .llm import llm_json, record_outcome
 from .schemas import (
     Design,
     DesignFull,
@@ -61,8 +61,11 @@ def _screens_from_prd(prd: dict) -> list[ScreenPlan]:
     return plans
 
 
-def template_design(req: DesignRequest) -> Design:
-    """Deterministic fallback from the PRD itself. No key needed."""
+def template_design(req: DesignRequest,
+                    fallback_reason: str = "No LLM key configured — template output, "
+                                           "not AI-generated.") -> Design:
+    """Deterministic fallback from the PRD itself. No key needed.
+    The reason is carried on the Design (Bug 8) — never silent."""
     prd = req.prd
     return Design(
         product_name=prd.get("product_name", "New Product"),
@@ -82,6 +85,7 @@ def template_design(req: DesignRequest) -> Design:
             "All copy comes from the PRD — do not invent feature names in Phase 3.",
         ],
         generated_by="template", model="template",
+        fallback_reason=fallback_reason,
     )
 
 
@@ -117,7 +121,7 @@ async def generate_design(req: DesignRequest) -> Design:
             f"Style: {req.style}\nStage: stage1\nScreen: ")
     if req.frame == "Web":
         user += f"\n{MOBILE_FIRST_NOTE}"
-    data, generated_by, model = await llm_json(DESIGNER_SYSTEM_PROMPT, user)
+    data, generated_by, model, reason = await llm_json(DESIGNER_SYSTEM_PROMPT, user)
     if data:
         try:
             system = DesignSystem(
@@ -130,10 +134,13 @@ async def generate_design(req: DesignRequest) -> Design:
                           design_system=system,
                           screens=[ScreenPlan(**s) for s in data.get("screens", [])],
                           designer_notes=data.get("designer_notes", []),
-                          generated_by=generated_by, model=model)
+                          generated_by=generated_by, model=model,
+                          fallback_reason="")
         except Exception:
-            pass
-    return template_design(req)
+            reason = ("The LLM answered but its JSON was not a valid design — "
+                      "template output, not AI-generated.")
+            record_outcome("template", "template", reason)
+    return template_design(req, fallback_reason=reason)
 
 
 async def generate_screen(design: Design, screen_name: str) -> ScreenDesign:
@@ -143,7 +150,8 @@ async def generate_screen(design: Design, screen_name: str) -> ScreenDesign:
             f"Stage: stage2\nScreen: {screen_name}")
     if design.frame == "Web":
         user += f"\n{MOBILE_FIRST_NOTE}"
-    data, _, _ = await llm_json(DESIGNER_SYSTEM_PROMPT, user)
+    # Stage 2 calls do not overwrite LAST_CALL (see llm.py).
+    data, _, _, _ = await llm_json(DESIGNER_SYSTEM_PROMPT, user, record=False)
     if data:
         try:
             return ScreenDesign(name=screen_name,

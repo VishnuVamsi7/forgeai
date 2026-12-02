@@ -23,6 +23,7 @@ def _tokens_css(design: dict | None) -> str:
 
 
 def _api_ts(contract: APIContract) -> str:
+    import re
     lines = ['const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";',
              "",
              "async function req<T>(path: string, init?: RequestInit): Promise<T> {",
@@ -31,25 +32,32 @@ def _api_ts(contract: APIContract) -> str:
              "  if (!r.ok) throw new Error(`${init?.method ?? 'GET'} ${path} -> ${r.status}`);",
              "  return r.json() as Promise<T>;",
              "}", ""]
+    emitted: set[str] = set()
     for ep in contract.endpoints:
         fn = contract.fn_name(ep)
-        has_id = "{id}" in ep.path
-        path = ep.path.replace("{id}", "${id}")
+        if fn in emitted:
+            # Two contract endpoints must never emit the same export
+            # (Bug 4: PUT + PATCH used to emit updateRecipeById twice).
+            continue
+        emitted.add(fn)
+        # Bug 6: EVERY {param} becomes ${param} — not only {id}. A literal
+        # "{classId}" in a fetch path would call a URL with braces in it.
+        params = re.findall(r"\{(\w+)\}", ep.path)
+        path = re.sub(r"\{(\w+)\}", r"${\1}", ep.path)
+        pargs = ", ".join(f"{p}: string" for p in params)
         if ep.method == "GET":
-            args = "id: string" if has_id else ""
-            lines.append(f"export const {fn} = ({args}) => "
+            lines.append(f"export const {fn} = ({pargs}) => "
                          f"req(`{path}`);")
         elif ep.method == "POST":
-            lines.append(f"export const {fn} = (body: unknown) => "
+            args = f"{pargs}, body: unknown" if pargs else "body: unknown"
+            lines.append(f"export const {fn} = ({args}) => "
                          f"req(`{path}`, {{ method: 'POST', body: JSON.stringify(body) }});")
         elif ep.method == "PUT":
-            args = "id: string, body: unknown" if has_id else "body: unknown"
-            call_path = f"`{path}`" if has_id else f"`{path}`"
+            args = f"{pargs}, body: unknown" if pargs else "body: unknown"
             lines.append(f"export const {fn} = ({args}) => "
-                         f"req({call_path}, {{ method: 'PUT', body: JSON.stringify(body) }});")
+                         f"req(`{path}`, {{ method: 'PUT', body: JSON.stringify(body) }});")
         elif ep.method == "DELETE":
-            args = "id: string" if has_id else ""
-            lines.append(f"export const {fn} = ({args}) => "
+            lines.append(f"export const {fn} = ({pargs}) => "
                          f"req(`{path}`, {{ method: 'DELETE' }});")
     return "\n".join(lines) + "\n"
 

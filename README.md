@@ -39,7 +39,7 @@ forgeai/
   phase1/   PM Agent — PRD generator (FastAPI + LangGraph-ready)
   phase2/   UI Designer — Figma screens + live prototypes (FastAPI, two-stage generation)
   phase3/   FE + BE codegen + Team Lead contract check (FastAPI codegen)
-  phase4/   QA + Security + Orchestrator loop (planned)
+  phase4/   QA + Security + Orchestrator loop (FastAPI gate: SHIP/BLOCKED)
 ```
 
 ## Phase 1 — run locally ($0)

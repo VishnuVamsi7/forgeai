@@ -6,7 +6,7 @@ ForgeAI is Vishnu's multi-agent software factory:
 
 - **Orchestrator** — LangGraph state machine, routes work, handles retries, asks for approval at gates
 - **PM Agent (Phase 1 — LIVE)** — idea → full PRD
-- **UI Designer (Phase 2)** — PRD → Figma screens
+- **UI Designer (Phase 2 — LIVE)** — PRD → Figma screens + live prototypes
 - **Frontend Dev (Phase 3)** — Figma → Next.js app, separate repo
 - **Backend Dev (Phase 3)** — FastAPI + PostgreSQL APIs, separate repo
 - **Team Lead** — reviews FE + BE, resolves API contract mismatches
@@ -37,7 +37,7 @@ Then Render always-on $7 + $6/mo. Nothing else.
 ```
 forgeai/
   phase1/   PM Agent — PRD generator (FastAPI + LangGraph-ready)
-  phase2/   UI Designer — Figma (planned)
+  phase2/   UI Designer — Figma screens + live prototypes (FastAPI, two-stage generation)
   phase3/   FE + BE codegen (planned)
   phase4/   QA + Security + Orchestrator loop (planned)
 ```

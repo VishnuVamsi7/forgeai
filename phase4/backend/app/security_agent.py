@@ -1,7 +1,19 @@
-"""Security & Scale Officer — static scans over the build's files."""
+"""Security & Scale Officer — static scans over the build's files.
+
+Auth and list-cap checks are STRUCTURAL (see structure.py): a mutating
+route passes only when its own decorator carries
+dependencies=[Depends(get_current_user)], and a list endpoint passes
+only when its handler takes a limit parameter. The old substring checks
+passed code that was demonstrably unauthenticated.
+"""
 import re
 
 from .schemas import BuildInput, SecurityFinding
+from .structure import (
+    list_endpoints_without_limit,
+    mutating_routes_without_auth,
+    unmounted_routers,
+)
 
 _SECRET_RE = re.compile(
     r"(SECRET|PASSWORD|API_KEY|TOKEN)\s*=\s*['\"][^'\"]{4,}['\"]", re.IGNORECASE)
@@ -34,18 +46,30 @@ def scan_security(build: BuildInput) -> list[SecurityFinding]:
             findings.append(SecurityFinding(
                 id="password-hashing", severity="high", check="password-hashing",
                 file=path, detail="Password handling without hashing seen"))
-    backend = "\n".join(f.content for f in build.files if f.repo == "backend")
-    if "get_current_user" not in backend:
+    # Structural auth: one finding per mutating route without the dependency.
+    for path, method, route in mutating_routes_without_auth(build.files):
         findings.append(SecurityFinding(
             id="missing-auth", severity="high", check="missing-auth",
-            file="backend/main.py", detail="No auth dependency in backend"))
-    if "limit" not in backend.lower():
+            file=path, detail=f"{method} {route} has no Depends(get_current_user)"))
+    # Structural list cap: one finding per uncapped list endpoint.
+    for path in list_endpoints_without_limit(build):
         findings.append(SecurityFinding(
             id="unbounded-list", severity="medium", check="unbounded-list",
-            file="backend", detail="List queries have no limit/pagination"))
+            file="backend", detail=f"List endpoint {path} has no limit/pagination"))
+    # Unmounted routers: generated but never reachable (Bug 2).
+    for mod in unmounted_routers(build.files):
+        findings.append(SecurityFinding(
+            id="missing-mount", severity="high", check="missing-mount",
+            file="backend/main.py",
+            detail=f"Router {mod} is generated but never mounted "
+                   f"(no app.include_router in main.py)"))
+    backend = "\n".join(f.content for f in build.files if f.repo == "backend")
     # Rate limiting: medium ADVISORY, not a gate-blocker — a correct limiter
     # depends on the deployment and cannot be verified from code alone.
-    if "rate" not in backend.lower() and "limiter" not in backend.lower():
+    # Look for a real mechanism (slowapi / rate_limit / throttle), NOT
+    # the substring "rate": the word "generated" contains "rate", and
+    # the old check silently passed every generated backend.
+    if not re.search(r"slowapi|rate.?limit|throttl", backend, re.IGNORECASE):
         findings.append(SecurityFinding(
             id="no-rate-limit", severity="medium", check="no-rate-limit",
             file="backend", detail="No rate limiting configured",

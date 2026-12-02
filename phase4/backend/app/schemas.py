@@ -47,8 +47,12 @@ class GateRun(BaseModel):
     findings_closed_total: int = 0
     advisories: list[str] = []
     ship_report: str = ""
+    # Remaining blockers when the verdict is BLOCKED (empty on SHIP).
+    blockers: list[str] = []
 
 
 class GateRequest(BaseModel):
     build: BuildInput
-    max_rounds: int = 3
+    # Validated here (not in run_gate) so the API returns 422 for
+    # max_rounds of -1, 0 or 10000 instead of BLOCKED with zero rounds.
+    max_rounds: int = Field(3, ge=1, le=5)

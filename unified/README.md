@@ -70,15 +70,18 @@ deterministic template mode (simpler text, same structure).
    limiter depends on the deployment and cannot be verified from code alone.
 5. **"Findings closed" counts blockers patched**, not files touched.
 6. **Only the PM Agent and the UI Designer call an LLM.** FE/BE codegen,
-   Team Lead, QA, Security, and the Orchestrator are deterministic
-   template/regex code. Say "AI-generated" only for the PRD/design;
-   say "deterministic checks" for everything else.
+   Team Lead, QA, and Security are deterministic template/regex code,
+   and the Orchestrator runs them through a LangGraph StateGraph. Say
+   "AI-generated" only for the PRD/design; say "deterministic checks"
+   for everything else.
 7. **The gate is static checks only** — no generated code is executed.
    SHIP means "passed the static checks", not "tested".
-8. **The Orchestrator is a deterministic loop** (LangGraph state machine
-   planned, not a dependency — `langgraph` was removed from
-   requirements.txt after a review found it was only listed, never
-   imported).
+8. **The Orchestrator is a LangGraph StateGraph** — nodes `run_checks`
+   → `apply_patches` → `finalize`, with a conditional edge that loops
+   back while errors remain and rounds are left. State holds the build,
+   the findings, the round log, and the verdict; `run_gate()` invokes
+   the graph (plain-loop fallback only if the import fails). LangGraph
+   orchestrates the deterministic checks; it does not generate code.
 9. **`/health` reports the model that actually answered** the last call
    (or "template"); `fallback_reason` is surfaced on PRD/design
    responses whenever the template ran, and the UI shows a "Template

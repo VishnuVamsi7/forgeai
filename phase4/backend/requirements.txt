@@ -3,5 +3,9 @@ uvicorn>=0.30
 pydantic>=2.9
 httpx>=0.27
 python-dotenv>=1.0
+# langgraph IS a real dependency now: app/orchestrator.py builds a
+# StateGraph (run_checks -> apply_patches -> finalize, conditional loop
+# edge) and invokes it in run_gate(), with a plain-loop fallback.
 langgraph>=0.2
+# LangChain stays OUT by decision: agents call Groq directly.
 langchain-core>=0.3

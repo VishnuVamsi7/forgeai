@@ -3,7 +3,9 @@ uvicorn>=0.30
 pydantic>=2.9
 httpx>=0.27
 python-dotenv>=1.0
-# The Orchestrator is a deterministic loop today; LangGraph is the
-# planned state machine. It is NOT a dependency yet — nothing imports it,
-# so it is not installed. (An earlier version listed langgraph here while
-# the code never imported it.)
+# LangGraph IS a real dependency now: app/orchestrator.py builds a
+# StateGraph (run_checks -> apply_patches -> finalize, conditional loop
+# edge) and invokes it in run_gate(). If the import fails at runtime,
+# run_gate falls back to the plain loop in the same file.
+langgraph>=0.2
+# LangChain stays OUT by decision: agents call Groq directly (see llm.py).

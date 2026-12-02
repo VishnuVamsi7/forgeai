@@ -13,15 +13,17 @@
 **ForgeAI — Autonomous Software Factory.** An idea goes in, a working
 application comes out. Eight agents run the whole software factory with
 no human in the loop between steps — but only two of them call an LLM
-(PM Agent, UI Designer). The FE/BE codegen, Team Lead, QA, Security, and
-Orchestrator are deterministic template/regex code, and the gate is
-static checks only (no generated code is executed):
+(PM Agent, UI Designer). The FE/BE codegen, Team Lead, QA, and Security
+are deterministic template/regex code, the Orchestrator runs them
+through a LangGraph StateGraph, and the gate is static checks only
+(no generated code is executed):
 
 **Idea → PRD → Figma screens → code (two repos) → QA + Security → SHIP.**
 
-The 8 agents: **Orchestrator** (deterministic loop today; a LangGraph
-state machine is the planned upgrade — owns the loop and declares SHIP or
-BLOCKED), **PM Agent**, **UI Designer**, **FE Dev**, **BE Dev**,
+The 8 agents: **Orchestrator** (LangGraph StateGraph — nodes
+run_checks → apply_patches → finalize, with a conditional loop edge;
+owns the loop and declares SHIP or BLOCKED), **PM Agent**,
+**UI Designer**, **FE Dev**, **BE Dev**,
 **Team Lead** (contract check), **QA Dev**, **Security & Scale
 Officer**.
 
@@ -88,8 +90,10 @@ FastAPI · Next.js · PostgreSQL (Neon free) · Groq
 `gpt-oss-20b` → Gemini Flash free → deterministic template fallback. The
 live backend runs on the Groq key. `/health` reports the model that
 actually answered the last call (or `template` when the fallback ran) —
-never a configured-model claim. The orchestrator is a deterministic loop;
-LangGraph is the planned state machine, not an installed dependency.
+never a configured-model claim. The orchestrator is a LangGraph
+StateGraph (`langgraph` is a real dependency in
+`unified/backend/requirements.txt`); the checks it runs are
+deterministic, and the graph only sequences them.
 When the template fallback runs, the response carries a `fallback_reason`
 and the UI shows a "Template mode" banner.
 **Total cost: $0.** Nothing paid, no paid seats. The one real bottleneck is

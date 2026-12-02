@@ -7,18 +7,20 @@ Status: LIVE (2026-12-02, artifact `forgeai-phase-4-qa-security-orchestrator`)
 Input: a Phase 3 build (frontend + backend file lists) + max loop rounds.
 Output: a SHIP or BLOCKED verdict with a round-by-round log.
 
-Pipeline (the Orchestrator runs this loop):
+Pipeline (the Orchestrator is a LangGraph StateGraph — nodes
+`run_checks` → `apply_patches` → `finalize`, with a conditional edge
+that loops back while errors remain and rounds are left):
 
 ```
-for round in 1..max_rounds:
-    qa_results   = QA Dev runs scenarios against the current files
-    sec_findings = Security Officer scans the current files
-    contract     = Team Lead re-checks the shared contract
-    if no errors: verdict = SHIP; stop
-    patch every error deterministically (or with capped model regen)
-    log the round; continue
-verdict = BLOCKED if errors remain after max_rounds
+run_checks:  QA scenarios + Security scan + contract re-check
+             (one scan over the current files)
+if no errors: finalize → SHIP
+if errors and rounds left: apply_patches → run_checks again
+if errors and rounds exhausted: finalize → BLOCKED (blockers listed)
 ```
+
+LangGraph orchestrates the deterministic checks; it does not generate code.
+State (build files, findings, round log, verdict) lives in the graph state.
 
 ## QA Dev — scenarios
 

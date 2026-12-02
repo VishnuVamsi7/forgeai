@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForgeAI — Autonomous Software Factory</title>
+<meta name="description" content="ForgeAI turns an idea into a shipped application: a PM writes the PRD, a designer builds the screens, FE and BE devs write the code in separate repos, QA and Security test it, and an Orchestrator loops until it ships.">
+<style>
+  :root { --bg:#0b0f14; --card:#12181f; --line:#1f2a35; --text:#e8eef4; --muted:#93a3b3;
+    --accent:#ff6a3d; --teal:#2dd4bf; --amber:#f5a623; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
+  header { padding:72px 0 48px; text-align:center; }
+  .badge { display:inline-block; font-size:13px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--teal); border:1px solid var(--teal); border-radius:999px; padding:6px 14px; margin-bottom:20px; }
+  h1 { font-size:clamp(40px,7vw,64px); line-height:1.05; letter-spacing:-.02em; }
+  h1 span { color:var(--accent); }
+  .sub { color:var(--muted); font-size:19px; max-width:640px; margin:18px auto 0; }
+  .cta { margin-top:28px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:12px 22px; border-radius:10px; font-weight:600; text-decoration:none; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-ghost { border:1px solid var(--line); color:var(--text); }
+  section { padding:48px 0; }
+  h2 { font-size:28px; letter-spacing:-.01em; margin-bottom:8px; }
+  .lede { color:var(--muted); margin-bottom:24px; }
+  .pipeline { display:flex; flex-wrap:wrap; gap:10px; align-items:stretch; }
+  .step { flex:1 1 120px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .step .n { color:var(--accent); font-weight:700; font-size:13px; letter-spacing:.08em; }
+  .step h3 { font-size:16px; margin:6px 0 4px; }
+  .step p { color:var(--muted); font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
+  .agent { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .agent h3 { font-size:16px; }
+  .agent .role { color:var(--teal); font-size:13px; font-weight:600; }
+  .agent p { color:var(--muted); font-size:14px; margin-top:6px; }
+  .phase { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin-bottom:14px; }
+  .phase .head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center; }
+  .phase h3 { font-size:19px; }
+  .live { font-size:12px; font-weight:700; letter-spacing:.1em; color:#0b0f14; background:var(--teal);
+    border-radius:999px; padding:4px 10px; }
+  .phase p { color:var(--muted); margin-top:8px; }
+  .phase .stat { color:var(--amber); font-size:14px; font-weight:600; margin-top:10px; }
+  .gate { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .gate code { background:#0b0f14; border:1px solid var(--line); border-radius:8px; padding:14px;
+    display:block; overflow-x:auto; color:var(--teal); font-size:14px; line-height:1.7; margin-top:12px; }
+  .stack { display:flex; flex-wrap:wrap; gap:8px; }
+  .stack span { border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; color:var(--muted); }
+  footer { border-top:1px solid var(--line); padding:28px 0 40px; color:var(--muted); font-size:14px; text-align:center; }
+  footer a { color:var(--teal); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge">Autonomous Software Factory</div>
+    <h1>Forge<span>AI</span></h1>
+    <p class="sub">An idea goes in. A tested, reviewed application comes out. Eight AI agents run the whole software factory — PRD, design, code, QA, security — until the Orchestrator says ship.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/VishnuVamsi7/forgeai">View on GitHub</a>
+      <a class="btn btn-ghost" href="#phases">See the 4 phases</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>How the factory runs</h2>
+    <p class="lede">One pipeline, four phases. Every handoff is an agent, not a meeting.</p>
+    <div class="pipeline">
+      <div class="step"><div class="n">01</div><h3>Idea → PRD</h3><p>PM Agent turns a one-line idea into a full PRD: personas, features, stories, sprints.</p></div>
+      <div class="step"><div class="n">02</div><h3>PRD → Screens</h3><p>UI Designer builds a design system and 6–8 screens, mobile-first, with a Figma handoff.</p></div>
+      <div class="step"><div class="n">03</div><h3>Screens → Code</h3><p>FE and BE Devs generate two separate repos from a shared API contract, checked by the Team Lead.</p></div>
+      <div class="step"><div class="n">04</div><h3>Code → Ship</h3><p>QA and Security test it; the Orchestrator loops fixes back until the gate passes.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The 8 agents</h2>
+    <p class="lede">Each agent owns one job — and only that job.</p>
+    <div class="grid">
+      <div class="agent"><h3>Orchestrator</h3><div class="role">LangGraph state machine</div><p>Routes work, owns the loop, declares SHIP or BLOCKED.</p></div>
+      <div class="agent"><h3>PM Agent</h3><div class="role">Project Manager</div><p>Writes the PRD and the sprint plan from a plain idea.</p></div>
+      <div class="agent"><h3>UI Designer</h3><div class="role">Design</div><p>Design system, screens, and a frame-for-frame Figma spec.</p></div>
+      <div class="agent"><h3>FE Dev</h3><div class="role">Frontend</div><p>Next.js app: typed API client, tokens, one page per screen.</p></div>
+      <div class="agent"><h3>BE Dev</h3><div class="role">Backend</div><p>FastAPI service: models, schemas, one router per entity.</p></div>
+      <div class="agent"><h3>Team Lead</h3><div class="role">Contract check</div><p>Verifies every FE call matches a BE route before code ships.</p></div>
+      <div class="agent"><h3>QA Dev</h3><div class="role">Testing</div><p>General scenarios per endpoint plus creative ones: chaos input, duplicates, unicode, huge lists.</p></div>
+      <div class="agent"><h3>Security &amp; Scale</h3><div class="role">Security Officer</div><p>Secrets, CORS, auth, SQL, hashing, rate limits, unbounded queries, unindexed keys.</p></div>
+    </div>
+  </section>
+
+  <section id="phases">
+    <h2>The 4 phases — all live</h2>
+    <p class="lede">Built and verified end-to-end with a real sample product, StreakU.</p>
+    <div class="phase">
+      <div class="head"><h3>Phase 1 — PM Agent</h3><span class="live">● LIVE</span></div>
+      <p>Idea → full PRD with personas, prioritised features, stories with acceptance criteria, and a 3-sprint plan. Library with approve / copy / download.</p>
+    </div>
+    <div class="phase">
+      <div class="head"><h3>Phase 2 — UI Designer</h3><span class="live">● LIVE</span></div>
+      <p>PRD → design system and 6–8 screens as live phone and browser frames, mobile-first for web, with a Figma handoff spec and tokens export.</p>
+    </div>
+    <div class="phase">
+      <div class="head"><h3>Phase 3 — FE + BE Devs</h3><span class="live">● LIVE</span></div>
+      <p>Two separate repos from one shared API contract — Next.js frontend and FastAPI backend — with a Team Lead contract check on every build.</p>
+      <div class="stat">StreakU: 6 endpoints · 3 entities · 9 FE + 10 BE files · contract passed</div>
+    </div>
+    <div class="phase">
+      <div class="head"><h3>Phase 4 — QA, Security &amp; Orchestrator</h3><span class="live">● LIVE</span></div>
+      <p>The gate. QA runs general, creative, and chaos scenarios; Security scans the code; the Orchestrator patches blockers and re-checks until SHIP.</p>
+      <div class="stat">StreakU: SHIP in 2 rounds · QA 17 pass / 0 fail / 3 warn · 6 findings closed · 1 advisory open</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The gate, in one loop</h2>
+    <div class="gate">
+      <p class="lede" style="margin-bottom:0">Nothing ships on a single pass. The loop is the product.</p>
+      <code>for round in 1..max_rounds:<br>
+      &nbsp;&nbsp;qa&nbsp;&nbsp;&nbsp;= QA Dev runs scenarios on the current files<br>
+      &nbsp;&nbsp;sec&nbsp;&nbsp;= Security Officer scans the current files<br>
+      &nbsp;&nbsp;if no errors: return SHIP<br>
+      &nbsp;&nbsp;patch every blocker deterministically, re-check<br>
+      return BLOCKED</code>
+    </div>
+  </section>
+
+  <section>
+    <h2>Built at $0</h2>
+    <p class="lede">Groq free tier + Gemini Flash free + Neon free Postgres + Netlify free. No paid API, no paid seat — the only real bottleneck is Figma's 20 free MCP calls a month.</p>
+    <div class="stack"><span>LangGraph</span><span>FastAPI</span><span>Next.js</span><span>PostgreSQL</span><span>Groq</span><span>Gemini</span><span>Figma MCP</span><span>GitHub</span><span>Netlify</span></div>
+  </section>
+
+  <footer>
+    ForgeAI — Autonomous Software Factory · Built by <a href="https://github.com/VishnuVamsi7">Vishnu Senagasetty</a> · <a href="https://github.com/VishnuVamsi7/forgeai">github.com/VishnuVamsi7/forgeai</a>
+  </footer>
+
+</div>
+</body>
+</html>

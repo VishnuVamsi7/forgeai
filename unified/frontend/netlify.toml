@@ -1,0 +1,7 @@
+# ForgeAI unified app site (forgeai-run).
+# This site uses base directory "unified/frontend", so Netlify reads THIS
+# file — not the repo-root netlify.toml (which publishes "site" for the
+# forgeai-factory landing page). Publish "." = this directory itself.
+[build]
+  publish = "."
+  command = ""

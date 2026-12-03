@@ -91,13 +91,15 @@ def template_prd(req: PRDRequest,
     )
 
 
-async def generate_prd(req: PRDRequest) -> PRD:
+async def generate_prd(req: PRDRequest, client_ip: str | None = None) -> PRD:
     """Try Groq (120b -> 20b), then Gemini, then template. Never fail the demo.
-    A template result always says WHY it is a template (Bug 8)."""
+    A template result always says WHY it is a template (Bug 8).
+    client_ip (API callers) enforces the daily free-tier budget."""
     user = (f"Idea: {req.idea}\nPlatform: {req.platform}\nDepth: {req.depth}\n"
             f"Target users: {req.target_users or 'not specified'}\n"
             f"Constraints: {req.constraints or 'none'}")
-    data, generated_by, model, reason = await llm_json(PM_SYSTEM_PROMPT, user)
+    data, generated_by, model, reason = await llm_json(
+        PM_SYSTEM_PROMPT, user, client_ip=client_ip, endpoint="prd")
     if data is not None:
         try:
             data["generated_by"] = generated_by

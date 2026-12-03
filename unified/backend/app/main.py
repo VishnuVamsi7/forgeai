@@ -9,8 +9,9 @@
 Model routing: Groq gpt-oss-120b -> 20b -> Gemini Flash -> template.
 Keys only via env vars (GROQ_API_KEY, GEMINI_API_KEY). No key in code.
 
-The Orchestrator is a deterministic loop today; LangGraph is the
-planned state machine, not a dependency yet (see requirements.txt).
+The Orchestrator is a LangGraph StateGraph — nodes run_checks ->
+apply_patches -> finalize, with a conditional edge that loops back
+while errors remain and rounds are left.
 
 When the frontend/ directory sits next to backend/, it is served at /
 so the whole app runs from one process locally. On production the
@@ -20,9 +21,10 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from .budget import RUN_COST_ESTIMATE, remaining as budget_remaining
 from .codegen import run_codegen
 from .llm import LAST_CALL
 from .designer_agent import generate_design, generate_full_design
@@ -74,28 +76,52 @@ def health():
             "generated_by": LAST_CALL["generated_by"]}
 
 
+def _client_ip(request: Request) -> str:
+    """Caller IP for the daily budget. Behind Netlify/Render the real
+    client is the first entry of X-Forwarded-For; locally it is the
+    direct peer. Only ever used for budget accounting (hashed) — the
+    raw value is never logged or stored."""
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+@app.get("/api/budget")
+def api_budget(request: Request):
+    """Free-tier usage today. Counts only — no auth, no content, no IPs.
+    runs_left_estimate is the global remainder divided by a rough
+    full-run cost (~120k tokens), floored at 0."""
+    counts = budget_remaining(_client_ip(request))
+    counts["runs_left_estimate"] = max(
+        0, counts["global_remaining"] // RUN_COST_ESTIMATE)
+    return counts
+
+
 @app.post("/api/prd", response_model=PRD)
-async def api_prd(req: PRDRequest):
-    return await generate_prd(req)
+async def api_prd(req: PRDRequest, request: Request):
+    return await generate_prd(req, client_ip=_client_ip(request))
 
 
 @app.post("/api/prd/markdown")
-async def api_prd_markdown(req: PRDRequest):
-    prd = await generate_prd(req)
+async def api_prd_markdown(req: PRDRequest, request: Request):
+    # Same budget accounting as /api/prd — this endpoint regenerates
+    # the PRD, so it must not become a way around the cap.
+    prd = await generate_prd(req, client_ip=_client_ip(request))
     return {"product_name": prd.product_name, "markdown": prd_markdown(prd),
             "generated_by": prd.generated_by, "model": prd.model}
 
 
 @app.post("/api/design", response_model=DesignFull)
-async def api_design(req: DesignRequest):
+async def api_design(req: DesignRequest, request: Request):
     """Two-stage by design: system + one layout call per screen."""
-    return await generate_full_design(req)
+    return await generate_full_design(req, client_ip=_client_ip(request))
 
 
 @app.post("/api/design/system", response_model=Design)
-async def api_design_system(req: DesignRequest):
+async def api_design_system(req: DesignRequest, request: Request):
     """Stage 1 only: design system + screen plan, no per-screen layouts."""
-    return await generate_design(req)
+    return await generate_design(req, client_ip=_client_ip(request))
 
 
 @app.post("/api/codegen", response_model=Build)

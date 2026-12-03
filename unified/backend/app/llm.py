@@ -21,12 +21,27 @@ LAST_CALL records the model that actually answered the last call so
 /health never claims gpt-oss-120b when the template answered.
 """
 import json
+import logging
 import os
 
 import httpx
 
+from .budget import (
+    BUDGET_EXHAUSTED_REASON,
+    ESTIMATE_TOKENS,
+    check as budget_check,
+    hash_ip,
+    record as budget_record,
+)
+
 GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 GEMINI_MODEL = "gemini-3.8-flash"
+
+# One stdout line per API-driven model call (Render logs carry it):
+# BUDGET date=... endpoint=... ip_hash=... tokens=N status=ok|failed|blocked
+# The IP is hashed (first 12 hex of sha256), never raw. Calls made
+# without a client IP (internal use, tests) are not logged.
+_budget_log = logging.getLogger("forgeai.budget")
 
 # The model that actually answered the most recent LLM call, or
 # "template" when the last result came from the deterministic fallback
@@ -40,10 +55,11 @@ def record_outcome(generated_by: str, model: str, reason: str = "") -> None:
                       "reason": reason})
 
 
-async def _groq_json(system: str, user: str) -> tuple[dict | None, str]:
+async def _groq_json(system: str, user: str) -> tuple[dict | None, str, int]:
+    """Returns (data, model, tokens_used). tokens is 0 when no model answered."""
     key = os.getenv("GROQ_API_KEY")
     if not key:
-        return None, ""
+        return None, "", 0
     for model in GROQ_MODELS:
         try:
             async with httpx.AsyncClient(timeout=90) as client:
@@ -57,16 +73,22 @@ async def _groq_json(system: str, user: str) -> tuple[dict | None, str]:
                           "response_format": {"type": "json_object"}},
                 )
                 r.raise_for_status()
-                return json.loads(r.json()["choices"][0]["message"]["content"]), model
+                body = r.json()
+                usage = body.get("usage") or {}
+                tokens = int(usage.get("total_tokens") or
+                             usage.get("prompt_tokens", 0)
+                             + usage.get("completion_tokens", 0))
+                return (json.loads(body["choices"][0]["message"]["content"]),
+                        model, tokens)
         except Exception:
             continue
-    return None, ""
+    return None, "", 0
 
 
-async def _gemini_json(system: str, user: str) -> tuple[dict | None, str]:
+async def _gemini_json(system: str, user: str) -> tuple[dict | None, str, int]:
     key = os.getenv("GEMINI_API_KEY")
     if not key:
-        return None, ""
+        return None, "", 0
     try:
         async with httpx.AsyncClient(timeout=90) as client:
             r = await client.post(
@@ -76,14 +98,33 @@ async def _gemini_json(system: str, user: str) -> tuple[dict | None, str]:
                      "generationConfig": {"responseMimeType": "application/json"}},
             )
             r.raise_for_status()
-            text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-            return json.loads(text), GEMINI_MODEL
+            body = r.json()
+            usage = body.get("usageMetadata") or {}
+            tokens = int(usage.get("totalTokenCount") or 0)
+            text = body["candidates"][0]["content"]["parts"][0]["text"]
+            return json.loads(text), GEMINI_MODEL, tokens
     except Exception:
-        return None, ""
+        return None, "", 0
 
 
-async def llm_json(system: str, user: str, record: bool = True) \
-        -> tuple[dict | None, str, str, str]:
+def _log_call(endpoint: str, client_ip: str | None, tokens: int,
+              status: str) -> None:
+    if not client_ip:
+        return
+    from datetime import datetime, timezone
+    _budget_log.info(
+        "BUDGET date=%s endpoint=%s ip_hash=%s tokens=%d status=%s",
+        datetime.now(timezone.utc).date().isoformat(), endpoint,
+        hash_ip(client_ip), tokens, status)
+
+
+def _has_key() -> bool:
+    return bool(os.getenv("GROQ_API_KEY") or os.getenv("GEMINI_API_KEY"))
+
+
+async def llm_json(system: str, user: str, record: bool = True,
+                   client_ip: str | None = None,
+                   endpoint: str = "") -> tuple[dict | None, str, str, str]:
     """Returns (data, generated_by, model, fallback_reason).
 
     generated_by is "groq" | "gemini" | "" (empty = no model answered;
@@ -93,18 +134,44 @@ async def llm_json(system: str, user: str, record: bool = True) \
     record=False is for the per-screen Stage 2 calls: they must not
     overwrite LAST_CALL, which tracks the primary (PRD / design-system)
     call that the response's generated_by describes.
+
+    Budget (client_ip set, i.e. an API-driven call): when a key is
+    configured, the caller's budget is checked BEFORE any provider is
+    contacted. A failed check returns the template fallback with the
+    budget reason and spends nothing. A passed check reserves
+    ESTIMATE_TOKENS; the actual usage from the provider response
+    settles it afterwards (0 if the call failed). With no key
+    configured there is nothing to spend, so the budget is skipped and
+    the existing no-key reason is returned.
     """
-    data, model = await _groq_json(system, user)
+    if client_ip and _has_key():
+        if not budget_check(client_ip, ESTIMATE_TOKENS):
+            if record:
+                record_outcome("template", "template", BUDGET_EXHAUSTED_REASON)
+            _log_call(endpoint, client_ip, 0, "blocked")
+            return None, "", "", BUDGET_EXHAUSTED_REASON
+    data, model, tokens = await _groq_json(system, user)
     if data is not None:
+        if client_ip:
+            budget_record(client_ip, tokens)
+            _log_call(endpoint, client_ip, tokens, "ok")
         if record:
             record_outcome("groq", model)
         return data, "groq", model, ""
-    data, model = await _gemini_json(system, user)
+    data, model, tokens = await _gemini_json(system, user)
     if data is not None:
+        if client_ip:
+            budget_record(client_ip, tokens)
+            _log_call(endpoint, client_ip, tokens, "ok")
         if record:
             record_outcome("gemini", model)
         return data, "gemini", model, ""
-    if not os.getenv("GROQ_API_KEY") and not os.getenv("GEMINI_API_KEY"):
+    if client_ip:
+        # A provider was attempted and none answered: release the
+        # reservation (0 actual tokens) and log the failed attempt.
+        budget_record(client_ip, 0)
+        _log_call(endpoint, client_ip, 0, "failed")
+    if not _has_key():
         reason = ("No LLM key configured (no GROQ_API_KEY or GEMINI_API_KEY) "
                   "— template output, not AI-generated.")
     else:

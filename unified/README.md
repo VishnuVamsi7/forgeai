@@ -74,6 +74,21 @@ deterministic template mode (simpler text, same structure).
    and the Orchestrator runs them through a LangGraph StateGraph. Say
    "AI-generated" only for the PRD/design; say "deterministic checks"
    for everything else.
+7. **Free-tier daily budget (public use).** Global cap 200k tokens/day
+   (Groq's free-tier limit) and 60k/day per visitor IP — about one full
+   run per visitor, ~1–2 full runs a day across everyone. When the
+   budget is used up, PRD/design steps fall back to template mode with
+   the reason shown in the banner; template runs are unlimited and free.
+   Knobs: `DAILY_TOKEN_BUDGET`, `PER_IP_TOKEN_BUDGET`. Counts are at
+   `GET /api/budget` (counts only — no content, no IPs).
+8. **Budget counters are in-memory** (see `app/budget.py`). They reset
+   at UTC midnight and on a Render restart — fail-open by design: a
+   restart restores the full day's budget instead of locking everyone
+   out. A restart can therefore overshoot Groq's 200k/day limit; the
+   provider's own rate limit is the backstop.
+9. **IPs are never stored or logged raw.** Budget accounting keys on a
+   truncated sha256 hash (first 12 chars), and that hash is the only
+   form that ever appears in the run log.
 7. **The gate is static checks only** — no generated code is executed.
    SHIP means "passed the static checks", not "tested".
 8. **The Orchestrator is a LangGraph StateGraph** — nodes `run_checks`

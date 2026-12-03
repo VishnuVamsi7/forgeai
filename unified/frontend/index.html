@@ -16,6 +16,7 @@
   .pill { font-size:13px; border:1px solid var(--line); border-radius:999px; padding:6px 12px; color:var(--muted); }
   .pill.ok { color:var(--teal); border-color:var(--teal); }
   .pill.bad { color:var(--red); border-color:var(--red); }
+  .pill.warn { color:#8a6d00; border-color:#d9b800; }
   .sub { color:var(--muted); max-width:640px; margin:4px 0 24px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:16px; }
   label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
@@ -79,6 +80,7 @@
   <header>
     <h1>Forge<span>AI</span></h1>
     <span class="pill" id="apiPill">API: checking…</span>
+    <span class="pill" id="budgetPill">Free budget: checking…</span>
   </header>
   <p class="sub">One idea in, a tested application out. The PM writes the PRD, the Designer builds the screens, FE and BE Devs write the code in two repos, and QA + Security run the gate until the Orchestrator says ship.</p>
 
@@ -164,6 +166,23 @@ async function checkApi() {
     $("apiPill").className = "pill bad"; }
 }
 
+/* Free-tier budget pill: the factory runs on Groq's free tier
+   (200k tokens/day globally). Refreshed on load and after each
+   model step, so it goes to 0 the moment the day's budget is spent. */
+async function checkBudget() {
+  try { const r = await fetch(api("/api/budget")); const j = await r.json();
+    const n = j.runs_left_estimate;
+    if (n > 0) {
+      $("budgetPill").textContent = "≈" + n + " free run" + (n === 1 ? "" : "s") + " left today";
+      $("budgetPill").className = "pill ok";
+    } else {
+      $("budgetPill").textContent = "Free budget used up for today — template mode";
+      $("budgetPill").className = "pill warn";
+    }
+  } catch(e) { $("budgetPill").textContent = "Free budget: unknown";
+    $("budgetPill").className = "pill"; }
+}
+
 function renderPrd(prd) {
   $("prdBy").textContent = "· " + esc(prd.product_name) + " · via " + esc(prd.generated_by || "template");
   $("prdOut").innerHTML = fallbackBanner(prd.fallback_reason) +
@@ -246,11 +265,13 @@ async function runStep1() {
   markStep(1, "active"); setStatus("PM Agent is writing the PRD…");
   state.prd = await call("/api/prd", { idea, platform: $("platform").value, depth: "Standard" });
   renderPrd(state.prd); $("step1").classList.remove("hidden"); markStep(1, "done");
+  checkBudget(); /* the PRD call spent budget — refresh the pill */
 }
 async function runStep2() {
   markStep(2, "active"); setStatus("UI Designer is building the design system and screens…");
   state.design = await call("/api/design", { prd: state.prd, frame: $("frame").value, style: $("style").value });
   renderDesign(state.design); $("step2").classList.remove("hidden"); markStep(2, "done");
+  checkBudget(); /* design is the biggest model spend — refresh the pill */
 }
 async function runStep3() {
   markStep(3, "active"); setStatus("FE + BE Devs are generating the two repos…");
@@ -304,6 +325,7 @@ $("dlPrd").onclick = () => { if (!state.prd) return;
 $("dlShip").onclick = () => state.gate && download(state.gate.product_name.replace(/\s+/g, "-") + "-ship-report.md", state.gate.ship_report);
 
 checkApi();
+checkBudget();
 </script>
 </body>
 </html>

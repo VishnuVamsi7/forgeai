@@ -96,6 +96,18 @@ StateGraph (`langgraph` is a real dependency in
 deterministic, and the graph only sequences them.
 When the template fallback runs, the response carries a `fallback_reason`
 and the UI shows a "Template mode" banner.
+**Daily budget (public use):** the factory stays $0 with a hard cap —
+global 200k tokens/day (the Groq free-tier limit) and 60k/day per
+visitor IP, enforced in `unified/backend/app/budget.py` (in-memory
+counters, reset at UTC midnight and on a Render restart — fail-open).
+Only the PM Agent and the UI Designer call an LLM, so only those steps
+spend budget; codegen and the gate are deterministic and free. When the
+budget is used up, PRD/design steps return the template fallback with
+`fallback_reason` = "Daily free budget used up — the factory runs on
+Groq's free tier (200k tokens/day). Try again tomorrow, or keep exploring
+in template mode." `GET /api/budget` exposes the counts (including a
+`runs_left_estimate` = global remaining ÷ 120k) and the frontend shows
+it as a "≈N free runs left today" pill. Template runs are unlimited.
 **Total cost: $0.** Nothing paid, no paid seats. The one real bottleneck is
 Figma Starter MCP at 20 tool calls/month — and note: the app produces a
 Figma *handoff spec*, it does not create a live Figma file.

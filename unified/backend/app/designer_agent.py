@@ -115,13 +115,15 @@ def template_screen(design: Design, screen_name: str) -> ScreenDesign:
     )
 
 
-async def generate_design(req: DesignRequest) -> Design:
+async def generate_design(req: DesignRequest,
+                          client_ip: str | None = None) -> Design:
     """Stage 1: design system + screen plan."""
     user = (f"PRD: {json.dumps(req.prd)[:12000]}\nFrame: {req.frame}\n"
             f"Style: {req.style}\nStage: stage1\nScreen: ")
     if req.frame == "Web":
         user += f"\n{MOBILE_FIRST_NOTE}"
-    data, generated_by, model, reason = await llm_json(DESIGNER_SYSTEM_PROMPT, user)
+    data, generated_by, model, reason = await llm_json(
+        DESIGNER_SYSTEM_PROMPT, user, client_ip=client_ip, endpoint="design")
     if data:
         try:
             system = DesignSystem(
@@ -143,7 +145,8 @@ async def generate_design(req: DesignRequest) -> Design:
     return template_design(req, fallback_reason=reason)
 
 
-async def generate_screen(design: Design, screen_name: str) -> ScreenDesign:
+async def generate_screen(design: Design, screen_name: str,
+                          client_ip: str | None = None) -> ScreenDesign:
     """Stage 2: one layout call per screen."""
     user = (f"PRD: {json.dumps({'product_name': design.product_name})}\n"
             f"Frame: {design.frame}\nStyle: {design.style}\n"
@@ -151,7 +154,8 @@ async def generate_screen(design: Design, screen_name: str) -> ScreenDesign:
     if design.frame == "Web":
         user += f"\n{MOBILE_FIRST_NOTE}"
     # Stage 2 calls do not overwrite LAST_CALL (see llm.py).
-    data, _, _, _ = await llm_json(DESIGNER_SYSTEM_PROMPT, user, record=False)
+    data, _, _, _ = await llm_json(DESIGNER_SYSTEM_PROMPT, user, record=False,
+                                  client_ip=client_ip, endpoint="design")
     if data:
         try:
             return ScreenDesign(name=screen_name,
@@ -164,10 +168,12 @@ async def generate_screen(design: Design, screen_name: str) -> ScreenDesign:
     return template_screen(design, screen_name)
 
 
-async def generate_full_design(req: DesignRequest) -> DesignFull:
+async def generate_full_design(req: DesignRequest,
+                               client_ip: str | None = None) -> DesignFull:
     """Stage 1 then Stage 2 for every screen. Two-stage by design."""
-    design = await generate_design(req)
-    screens = [await generate_screen(design, s.name) for s in design.screens]
+    design = await generate_design(req, client_ip=client_ip)
+    screens = [await generate_screen(design, s.name, client_ip=client_ip)
+               for s in design.screens]
     return DesignFull(**design.model_dump(), screen_designs=screens)
 
 

@@ -113,21 +113,20 @@
   </section>
 
   <section>
-    <h2>The gate, in one loop</h2>
+    <h2>The gate, as a state machine</h2>
     <div class="gate">
-      <p class="lede" style="margin-bottom:0">Nothing ships on a single pass. The loop is the product.</p>
-      <code>for round in 1..max_rounds:<br>
-      &nbsp;&nbsp;qa&nbsp;&nbsp;&nbsp;= QA Dev runs scenarios on the current files<br>
-      &nbsp;&nbsp;sec&nbsp;&nbsp;= Security Officer scans the current files<br>
-      &nbsp;&nbsp;if no errors: return SHIP<br>
-      &nbsp;&nbsp;patch every blocker deterministically, re-check<br>
-      return BLOCKED</code>
+      <p class="lede" style="margin-bottom:0">Nothing ships on a single pass. The graph is the product — LangGraph StateGraph, nodes run_checks → apply_patches → finalize, with a conditional edge that loops back while errors remain and rounds are left.</p>
+      <code>run_checks: QA scenarios + Security scan + contract + compile<br>
+      &nbsp;&nbsp;if no errors: finalize → SHIP<br>
+      &nbsp;&nbsp;if errors and rounds left: apply_patches → run_checks again<br>
+      &nbsp;&nbsp;if errors and rounds exhausted: finalize → BLOCKED (blockers listed)</code>
     </div>
   </section>
 
   <section>
     <h2>Built at $0</h2>
     <p class="lede">Groq free tier + Gemini Flash free + Neon free Postgres + Netlify free. No paid API, no paid seat — the only real bottleneck is Figma's 20 free MCP calls a month.</p>
+    <p class="lede">Free tier: ~1–2 full factory runs a day, unlimited template runs. The daily budget (200k Groq tokens, 60k per visitor) resets at midnight UTC — when it's spent, the factory keeps working in template mode.</p>
     <div class="stack"><span>FastAPI</span><span>Next.js</span><span>PostgreSQL</span><span>Groq</span><span>Gemini</span><span>Figma MCP</span><span>GitHub</span><span>Netlify</span></div>
   </section>
 

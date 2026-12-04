@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ForgeAI v2 — Autonomous Software Factory</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0 auto;
+    max-width: 960px; padding: 20px; background: #f7f7fa; color: #1a1a2e; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h3 { margin: 18px 0 6px; }
+  .muted { color: #666; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px;
+    background: #e4e4ea; font-size: .85rem; margin: 2px 4px 2px 0; }
+  .pill.ok { background: #d6f5dd; }
+  .pill.warn { background: #ffe1a8; }
+  .pill.bad { background: #ffd2d2; }
+  #progress { margin: 14px 0; }
+  .pstep { display: inline-block; padding: 4px 10px; margin: 2px;
+    border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+  .pstep.active { border-color: #2563eb; background: #dbeafe; font-weight: 700; }
+  .pstep.done { border-color: #16a34a; background: #d6f5dd; }
+  .pstep.rejected { border-color: #dc2626; background: #ffd2d2; }
+  section { background: #fff; border: 1px solid #ddd; border-radius: 10px;
+    padding: 16px; margin: 14px 0; }
+  section h2 { margin: 0 0 8px; font-size: 1.15rem; }
+  .status { padding: 10px; border-radius: 8px; background: #eef2ff; margin: 10px 0; }
+  .status.err { background: #ffe1e1; }
+  .banner { background: #fff3cd; border: 1px solid #e6c87a; border-radius: 8px;
+    padding: 10px; margin: 8px 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  button { padding: 8px 14px; border-radius: 8px; border: 1px solid #bbb;
+    background: #fff; cursor: pointer; font-size: .95rem; }
+  button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  textarea { width: 100%; padding: 10px; border: 1px solid #bbb;
+    border-radius: 8px; font: inherit; }
+  .item { padding: 6px 0; border-top: 1px solid #eee; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 999px;
+    font-size: .75rem; background: #e4e4ea; }
+  .tag.p0, .tag.fail { background: #ffd2d2; }
+  .tag.p1, .tag.warn { background: #ffe1a8; }
+  .tag.p2, .tag.pass { background: #d6f5dd; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .sw { padding: 8px 12px; border-radius: 8px; color: #fff; font-size: .85rem; }
+  .sw b { display: block; }
+  .screen { border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin: 8px 0; }
+  .route { font-weight: 400; color: #666; font-size: .85rem; }
+  .block { padding: 4px 0; border-top: 1px solid #f0f0f0; }
+  .filelist { list-style: none; padding: 0; margin: 0; }
+  .filelist li { cursor: pointer; padding: 4px 6px; border-radius: 4px;
+    font-family: monospace; font-size: .85rem; }
+  .filelist li:hover, .filelist li.sel { background: #dbeafe; }
+  pre { background: #111827; color: #e5e7eb; padding: 12px; border-radius: 8px;
+    overflow: auto; max-height: 420px; font-size: .8rem; }
+  .verdict { font-size: 1.6rem; font-weight: 800; }
+  .verdict.ship { color: #16a34a; }
+  .verdict.blocked { color: #dc2626; }
+  .kv { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0; }
+</style>
+</head>
+<body>
+  <h1>ForgeAI v2 — Autonomous Software Factory</h1>
+  <p class="muted">Idea → PRD → design → code → gate → SHIP. One backend, one
+  database; this page is only a view of it.</p>
+  <span class="pill" id="apiPill">API: checking…</span>
+  <span class="pill" id="budgetPill">Free budget: checking…</span>
+  <div id="progress" aria-label="Factory progress"></div>
+  <div class="status" id="status">Type an idea to start.</div>
+
+  <section><h2>1 · Idea</h2><div id="ideaOut"></div></section>
+  <section><h2>2 · PRD</h2><div id="prdOut"></div></section>
+  <section><h2>3 · Design</h2><div id="designOut"></div></section>
+  <section><h2>4 · Code</h2><div id="codeOut"></div></section>
+  <section><h2>5 · Gate</h2><div id="gateOut"></div></section>
+
+  <noscript><p>This factory UI needs JavaScript.</p></noscript>
+  <script src="config.js"></script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

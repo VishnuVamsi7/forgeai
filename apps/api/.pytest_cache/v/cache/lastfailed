@@ -1,0 +1,4 @@
+{
+  "tests/test_factory_graph.py::test_graph_approve_design_reaches_done": true,
+  "tests/test_models.py::test_all_eight_tables_exist": true
+}
